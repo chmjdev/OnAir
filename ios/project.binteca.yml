@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Estate overlay of project.yml for the Binteca build (TestFlight, team 7H64C3G53A).
+# A modified build of OnAir maintained by Binteca: its own bundle ID, name and icon.
+# Generate with: xcodegen generate --spec project.binteca.yml   (estate/apple/testflight.sh does this)
+include:
+  - project.yml
+targets:
+  OnAir:
+    sources:
+      - path: ../estate/apple/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.binteca.onair
+        DEVELOPMENT_TEAM: 7H64C3G53A
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "5.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      properties:
+        CFBundleDisplayName: Binteca OnAir
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true

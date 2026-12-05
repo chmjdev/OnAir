@@ -57,3 +57,7 @@ ios/build/
 *.noindex/
 .runtime/
 /dist/
+/build-ios-*.log
+ios/OnAir/Info.plist
+ios/OnAir.xcodeproj/
+ios/build/
