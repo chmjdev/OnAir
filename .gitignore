@@ -52,3 +52,6 @@ sdk/rust/**/Cargo.lock
 .ci*.log
 ios/OnAir.xcodeproj/
 ios/build/
+
+# estate build output (Spotlight skips *.noindex)
+*.noindex/

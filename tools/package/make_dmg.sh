@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 VERSION=${1:-$(grep -m1 'project(' CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')}
 ARCH=$(uname -m)
-BUILD=build-release
+BUILD=${ONAIR_BUILD_DIR:-build-release}   # estate rule 29: set ONAIR_BUILD_DIR=build-release.noindex so Spotlight does not index the app in the build folder
 # Homebrew dependencies from the macOS 15 release runners set the supported floor.
 MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-15.0}
 export MACOSX_DEPLOYMENT_TARGET
