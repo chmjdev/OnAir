@@ -1,0 +1,22 @@
+# OnAir estate CI. The Android app builds on the estate Arch Linux build VM
+# (estate rules #52/#60). macOS and iOS builds are archived on the MacBook Pro
+# and delivered through TestFlight (estate rule #69). Upstream's own CI is in
+# .github/workflows and does not run here.
+stages: [build]
+
+build:android:
+  stage: build
+  tags: [arch-linux-android]
+  timeout: 3h
+  script:
+    - ./ci/android.sh
+  cache:
+    key: onair-android-runtime
+    paths: [.runtime/]
+  artifacts:
+    name: onair-android-$CI_COMMIT_SHORT_SHA
+    paths: [dist/android/]
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
