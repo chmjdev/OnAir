@@ -79,7 +79,10 @@ final class RadioModel: ObservableObject {
             return noErr
         }
         audio.attach(node)
-        audio.connect(node, to: audio.mainMixerNode, format: format)
+        // The mixer takes only the standard (non-interleaved) layout: an interleaved connection format raises an exception on iOS 27.
+        // The source node converts from the interleaved format its render block fills.
+        let bus = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 2)!
+        audio.connect(node, to: audio.mainMixerNode, format: bus)
         try? audio.start()
     }
 
