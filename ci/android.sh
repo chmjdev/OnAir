@@ -103,11 +103,11 @@ export PKG_CONFIG_LIBDIR="${STAGE}/lib/pkgconfig"
 JOBS="$(nproc)" "${ROOT}/android/tools/build_native.sh"
 
 # No signing environment exists for this app yet: the job builds the DEBUG
-# variant (debug key, id io.github.adswill.onair.debug, not for distribution).
+# variant (debug key, not for distribution) under the estate id and name.
 export GRADLE_USER_HOME="${RUNTIME}/gradle-home"
 cd "${ROOT}/android"
 echo "NOTE: building the DEBUG variant (debug key, not for distribution)."
-./gradlew --no-daemon --console=plain assembleDebug
+./gradlew --no-daemon --console=plain -PonairApplicationId=io.binteca.onair "-PonairAppLabel=Binteca OnAir" assembleDebug
 
 VERSION="$(grep -m1 'project(' "${ROOT}/CMakeLists.txt" | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
 OUT="${ROOT}/dist/android"

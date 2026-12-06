@@ -44,12 +44,16 @@ val storeFileResolved: File? = storePath?.let { p -> File(p).let { if (it.isAbso
 val canSign = storeFileResolved?.exists() == true && signingValue("storePassword", "ONAIR_STORE_PASSWORD") != null &&
     signingValue("keyAlias", "ONAIR_KEY_ALIAS") != null
 
+val estateAppId: String? = findProperty("onairApplicationId") as String?
+
 android {
     namespace = "io.github.adswill.onair"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.adswill.onair"
+        // Estate build (ci/android.sh): -PonairApplicationId / -PonairAppLabel give the app the estate's own id and name.
+        applicationId = estateAppId ?: "io.github.adswill.onair"
+        manifestPlaceholders["appLabel"] = (findProperty("onairAppLabel") as String?) ?: "@string/app_name"
         minSdk = 28
         targetSdk = 35
         versionCode = onairVersionCode
@@ -69,7 +73,7 @@ android {
     buildTypes {
         debug {
             // installs next to the release app, so testing never touches the signed install
-            applicationIdSuffix = ".debug"
+            if (estateAppId == null) applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             isMinifyEnabled = false
         }
