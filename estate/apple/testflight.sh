@@ -94,11 +94,20 @@ ship_macos() {
     cp "${set}/mac-512.png" "${iconset}/icon_512x512.png";  cp "${set}/mac-1024.png" "${iconset}/icon_512x512@2x.png"
     iconutil -c icns -o "${app}/Contents/Resources/OnAir.icns" "${iconset}"
 
+    # App Store Connect (90284) rejects anything in Contents/MacOS that is not signed Mach-O code. The RX888
+    # firmware image is data: keep it in Resources and leave a relative link where OnAir looks for it.
+    local fw="${app}/Contents/MacOS/codecs/SDDC_FX3.img"
+    if [[ -f "${fw}" && ! -L "${fw}" ]]; then
+        mkdir -p "${app}/Contents/Resources/firmware"
+        mv "${fw}" "${app}/Contents/Resources/firmware/SDDC_FX3.img"
+        ln -s ../../Resources/firmware/SDDC_FX3.img "${fw}"
+    fi
+
     # sign inside-out for the App Sandbox; the export re-signs with the distribution identity and keeps these entitlements
     xattr -cr "${app}"
     while IFS= read -r -d '' f; do
         codesign --force -s "${dev}" "${f}"
-    done < <(find "${app}/Contents/Frameworks" "${app}/Contents/MacOS/codecs" -type f \( -name '*.dylib' -o -name '*.so' -o -name '*.img' \) -print0 2>/dev/null)
+    done < <(find "${app}/Contents/Frameworks" "${app}/Contents/MacOS/codecs" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 2>/dev/null)
     for f in "${app}"/Contents/MacOS/*; do
         [[ -f "${f}" && ! -L "${f}" && "$(basename "${f}")" != "OnAir" ]] || continue
         codesign --force -s "${dev}" --entitlements "${HERE}/macos-helper.entitlements" "${f}"
