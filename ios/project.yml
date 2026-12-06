@@ -15,6 +15,8 @@ settings:
     CLANG_CXX_LIBRARY: libc++
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
 targets:
   OnAir:
     type: application
