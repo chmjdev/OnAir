@@ -34,6 +34,7 @@ final class RadioModel: ObservableObject {
     /// so a device install can be checked from the console (xcrun devicectl device process launch --console ... --selftest).
     private let selfTest = ProcessInfo.processInfo.arguments.contains("--selftest")
     private var selfTestTicks = 0
+    private var lastTelemetry = ""
 
     init() {
         _ = onair_init(nil)
@@ -107,12 +108,14 @@ final class RadioModel: ObservableObject {
         if let j = onair_telemetry_json() {
             let text = String(cString: j); onair_free(j)
             summary = Self.statusLine(json: text, mode: mode)
+            if selfTest { lastTelemetry = text }
         }
         if selfTest {
             selfTestTicks += 1
             if selfTestTicks % 20 == 0 {
                 let peak = spectrum.max() ?? -120
                 FileHandle.standardError.write("selftest: \(summary) · peak \(Int(peak)) dBFS · audio \(audio.isRunning ? "running" : "stopped")\n".data(using: .utf8)!)
+                FileHandle.standardError.write("selftest-telemetry: \(lastTelemetry.prefix(600))\n".data(using: .utf8)!)
             }
         }
     }
