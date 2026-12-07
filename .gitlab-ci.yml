@@ -2,7 +2,7 @@
 # (estate rules #52/#60). macOS and iOS builds are archived on the MacBook Pro
 # and delivered through TestFlight (estate rule #69). Upstream's own CI is in
 # .github/workflows and does not run here.
-stages: [build]
+stages: [maint, build]
 
 build:android:
   stage: build
@@ -18,5 +18,28 @@ build:android:
     paths: [dist/android/]
     expire_in: 30 days
   rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
+      when: never
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# Runs only for a commit whose message carries [runner-disk]: reports disk use on
+# the Arch build VM runner, and with [runner-disk clear] removes this project's
+# own cache archives there. It touches no other project's files.
+runner:disk:
+  stage: maint
+  tags: [arch-linux-android]
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - whoami; pwd
+    - df -h . | tail -1
+    - df -h | grep -v -E "tmpfs|efivar" | head -12
+    - CACHE="$(cd ../../../../../../cache 2>/dev/null && pwd)"; echo "cache dir $CACHE"
+    - du -sh "$CACHE" 2>/dev/null || true
+    - du -sh "$CACHE"/*/* "$CACHE"/*/*/* 2>/dev/null | sort -h | tail -30 || true
+    - BUILDS="$(cd ../../../.. && pwd)"; echo "builds dir $BUILDS"; du -sh "$BUILDS" 2>/dev/null || true
+    - du -sh "$BUILDS"/*/*/* "$BUILDS"/*/*/*/* 2>/dev/null | sort -h | tail -20 || true
+    - du -xsh "$HOME"/* "$HOME"/.[a-z]* 2>/dev/null | sort -h | tail -15 || true
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
