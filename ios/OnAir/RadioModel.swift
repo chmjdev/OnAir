@@ -30,7 +30,15 @@ final class RadioModel: ObservableObject {
     private var timer: Timer?
     private let audio = AVAudioEngine()
 
-    init() { _ = onair_init(nil) }
+    /// Launch argument --selftest: start the built-in test signal at once and write the status line to stderr once a second,
+    /// so a device install can be checked from the console (xcrun devicectl device process launch --console ... --selftest).
+    private let selfTest = ProcessInfo.processInfo.arguments.contains("--selftest")
+    private var selfTestTicks = 0
+
+    init() {
+        _ = onair_init(nil)
+        if selfTest { DispatchQueue.main.async { self.connect(kind: .synthetic, host: "", port: 0) } }
+    }
 
     func connect(kind: SourceKind, host: String, port: Int) {
         error = ""
@@ -99,6 +107,13 @@ final class RadioModel: ObservableObject {
         if let j = onair_telemetry_json() {
             let text = String(cString: j); onair_free(j)
             summary = Self.statusLine(json: text, mode: mode)
+        }
+        if selfTest {
+            selfTestTicks += 1
+            if selfTestTicks % 20 == 0 {
+                let peak = spectrum.max() ?? -120
+                FileHandle.standardError.write("selftest: \(summary) · peak \(Int(peak)) dBFS · audio \(audio.isRunning ? "running" : "stopped")\n".data(using: .utf8)!)
+            }
         }
     }
 
