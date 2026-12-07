@@ -37,6 +37,8 @@ runner:disk:
     - whoami; pwd
     - df -h . | tail -1
     - df -h | grep -v -E "tmpfs|efivar" | head -12
+    - findmnt -no FSTYPE,OPTIONS / || true
+    - du -sh ../* 2>/dev/null | sort -h || true
     - CACHE="$(cd ../../../../../../cache 2>/dev/null && pwd)"; echo "cache dir $CACHE"
     - du -sh "$CACHE" 2>/dev/null || true
     - du -sh "$CACHE"/*/* "$CACHE"/*/*/* 2>/dev/null | sort -h | tail -30 || true
