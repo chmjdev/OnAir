@@ -106,11 +106,46 @@ ship_macos() {
         ln -s ../../Resources/firmware/SDDC_FX3.img "${fw}"
     fi
 
+    # App Store Connect (91061) wants gRPC to carry its privacy manifest, and a bare dylib cannot hold one.
+    # Ship libgrpc++ (pulled in by the USRP driver) as a framework with gRPC's own manifest (grpc-PrivacyInfo.xcprivacy,
+    # copied from src/objective-c/PrivacyInfo.xcprivacy of the gRPC release) and repoint whatever links it.
+    local grpc gfw="${app}/Contents/Frameworks/grpcpp.framework"
+    grpc="$(find "${app}/Contents/Frameworks" -maxdepth 1 -type f -name 'libgrpc++.*.dylib' | head -1)"
+    if [[ -n "${grpc}" ]]; then
+        local old new="@executable_path/../Frameworks/grpcpp.framework/Versions/A/grpcpp"
+        old="$(otool -D "${grpc}" | tail -1)"
+        mkdir -p "${gfw}/Versions/A/Resources"
+        mv "${grpc}" "${gfw}/Versions/A/grpcpp"
+        cp "${HERE}/grpc-PrivacyInfo.xcprivacy" "${gfw}/Versions/A/Resources/PrivacyInfo.xcprivacy"
+        cat > "${gfw}/Versions/A/Resources/Info.plist" <<GPLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>grpcpp</string>
+  <key>CFBundleIdentifier</key><string>${BUNDLE_ID}.grpcpp</string>
+  <key>CFBundleName</key><string>grpcpp</string>
+  <key>CFBundlePackageType</key><string>FMWK</string>
+  <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+  <key>CFBundleVersion</key><string>${build}</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+  <key>LSMinimumSystemVersion</key><string>$("${pb}" -c "Print :LSMinimumSystemVersion" "${plist}")</string>
+</dict></plist>
+GPLIST
+        ln -s A "${gfw}/Versions/Current"
+        ln -s Versions/Current/grpcpp "${gfw}/grpcpp"
+        ln -s Versions/Current/Resources "${gfw}/Resources"
+        install_name_tool -id "${new}" "${gfw}/Versions/A/grpcpp" 2>/dev/null
+        while IFS= read -r -d '' f; do
+            otool -L "${f}" | grep -qF "${old}" && install_name_tool -change "${old}" "${new}" "${f}" 2>/dev/null
+        done < <(find "${app}/Contents/Frameworks" "${app}/Contents/MacOS" -type f -print0)
+    fi
+
     # sign inside-out for the App Sandbox; the export re-signs with the distribution identity and keeps these entitlements
     xattr -cr "${app}"
     while IFS= read -r -d '' f; do
         codesign --force -s "${dev}" "${f}"
     done < <(find "${app}/Contents/Frameworks" "${app}/Contents/MacOS/codecs" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 2>/dev/null)
+    [[ -d "${gfw}" ]] && codesign --force -s "${dev}" "${gfw}/Versions/A"
     for f in "${app}"/Contents/MacOS/*; do
         [[ -f "${f}" && ! -L "${f}" && "$(basename "${f}")" != "OnAir" ]] || continue
         codesign --force -s "${dev}" --entitlements "${HERE}/macos-helper.entitlements" "${f}"
