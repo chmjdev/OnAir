@@ -2,7 +2,7 @@
 # (estate rules #52/#60). macOS and iOS builds are archived on the MacBook Pro
 # and delivered through TestFlight (estate rule #69). Upstream's own CI is in
 # .github/workflows and does not run here.
-stages: [maint, build]
+stages: [build]
 
 build:android:
   stage: build
@@ -18,51 +18,5 @@ build:android:
     paths: [dist/android/]
     expire_in: 30 days
   rules:
-    - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
-      when: never
-    - if: $CI_COMMIT_MESSAGE =~ /\[runner-cache-clear\]/
-      when: never
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
-
-# Runs only for a commit whose message carries [runner-disk]: reports disk use on
-# the Arch build VM runner, and with [runner-disk clear] removes this project's
-# own cache archives there. It touches no other project's files.
-runner:disk:
-  stage: maint
-  tags: [arch-linux-android]
-  variables:
-    GIT_STRATEGY: none
-  script:
-    - whoami; pwd
-    - df -h . | tail -1
-    - df -h | grep -v -E "tmpfs|efivar" | head -12
-    - findmnt -no FSTYPE,OPTIONS / || true
-    - du -sh ../* 2>/dev/null | sort -h || true
-    - CACHE="$(cd ../../../../../../cache 2>/dev/null && pwd)"; echo "cache dir $CACHE"
-    - du -sh "$CACHE" 2>/dev/null || true
-    - du -sh "$CACHE"/*/* "$CACHE"/*/*/* 2>/dev/null | sort -h | tail -30 || true
-    - BUILDS="$(cd ../../../.. && pwd)"; echo "builds dir $BUILDS"; du -sh "$BUILDS" 2>/dev/null || true
-    - du -sh "$BUILDS"/*/*/* "$BUILDS"/*/*/*/* 2>/dev/null | sort -h | tail -20 || true
-    - du -xsh "$HOME"/* "$HOME"/.[a-z]* 2>/dev/null | sort -h | tail -15 || true
-  rules:
-    - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
-
-# Empties the runner's shared job-cache directory (every project's cache archives on this runner; all are
-# regenerable and are rebuilt by each project's next job). Touches nothing under builds/. Runs only when the
-# commit message carries [runner-cache-clear].
-runner:cache-clear:
-  stage: maint
-  tags: [arch-linux-android]
-  variables:
-    GIT_STRATEGY: none
-  script:
-    - df -h . | tail -1
-    - CACHE="$(cd ../../../../../../cache && pwd)"; echo "cache dir $CACHE"
-    - case "$CACHE" in */binteca-signal-runner/cache) ;; *) echo "unexpected cache path, refusing"; exit 1 ;; esac
-    - du -sh "$CACHE"; find "$CACHE" -type f | sed "s|$CACHE/||" | head -40
-    - find "$CACHE" -mindepth 1 -delete
-    - du -sh "$CACHE"; ls -A "$CACHE" | wc -l
-    - df -h . | tail -1
-  rules:
-    - if: $CI_COMMIT_MESSAGE =~ /\[runner-cache-clear\]/
