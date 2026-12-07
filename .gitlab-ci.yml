@@ -18,5 +18,27 @@ build:android:
     paths: [dist/android/]
     expire_in: 30 days
   rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-builds-clear\]/
+      when: never
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# One-off: empties this runner's job-checkout slot (builds/<runner>/<slot>), i.e. every project's CI checkout
+# there. All are re-cloned by each project's next job. Only the slot this job itself occupies is touched, so no
+# other job can be using it. Runs only when the commit message carries [runner-builds-clear].
+runner:builds-clear:
+  stage: build
+  tags: [arch-linux-android]
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - df -h . | tail -1
+    - SLOT="$(cd ../../.. && pwd)"; echo "slot $SLOT (concurrent id $CI_CONCURRENT_ID)"; ls "$(dirname "$SLOT")"
+    - case "$SLOT" in */binteca-signal-runner/builds/*/"$CI_CONCURRENT_ID") ;; *) echo "unexpected slot path, refusing"; exit 1 ;; esac
+    - du -sh "$SLOT"; ls "$SLOT" "$SLOT"/*
+    - cd "$SLOT"
+    - for d in "$SLOT"/*; do rm -rf "$d" 2>/dev/null || { chmod -R u+w "$d" 2>/dev/null; rm -rf "$d" || echo "could not remove $d"; }; done
+    - du -sh "$SLOT"; ls -A "$SLOT" | wc -l
+    - sync; df -h "$SLOT" | tail -1
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-builds-clear\]/
