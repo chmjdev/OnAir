@@ -76,6 +76,9 @@ ship_macos() {
     set_key CFBundleShortVersionString "${VERSION}" string
     set_key CFBundleVersion "${build}" string
     set_key ITSAppUsesNonExemptEncryption false bool
+    # An App Store app is updated by the store: switch off the startup check for upstream releases.
+    "${pb}" -c "Add :LSEnvironment dict" "${plist}" 2>/dev/null || true
+    "${pb}" -c "Add :LSEnvironment:ONAIR_NO_UPDATE_CHECK string 1" "${plist}" 2>/dev/null || true
     "${pb}" -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string MacOSX" "${plist}" 2>/dev/null || true
     set_key DTPlatformName macosx string
     set_key DTSDKName "macosx$(xcrun --sdk macosx --show-sdk-version)" string
