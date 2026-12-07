@@ -20,6 +20,8 @@ build:android:
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
       when: never
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-cache-clear\]/
+      when: never
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
 
@@ -43,3 +45,22 @@ runner:disk:
     - du -xsh "$HOME"/* "$HOME"/.[a-z]* 2>/dev/null | sort -h | tail -15 || true
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /\[runner-disk\]/
+
+# Empties the runner's shared job-cache directory (every project's cache archives on this runner; all are
+# regenerable and are rebuilt by each project's next job). Touches nothing under builds/. Runs only when the
+# commit message carries [runner-cache-clear].
+runner:cache-clear:
+  stage: maint
+  tags: [arch-linux-android]
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - df -h . | tail -1
+    - CACHE="$(cd ../../../../../../cache && pwd)"; echo "cache dir $CACHE"
+    - case "$CACHE" in */binteca-signal-runner/cache) ;; *) echo "unexpected cache path, refusing"; exit 1 ;; esac
+    - du -sh "$CACHE"; find "$CACHE" -type f | sed "s|$CACHE/||" | head -40
+    - find "$CACHE" -mindepth 1 -delete
+    - du -sh "$CACHE"; ls -A "$CACHE" | wc -l
+    - df -h . | tail -1
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-cache-clear\]/
