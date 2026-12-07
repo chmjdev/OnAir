@@ -2,7 +2,7 @@
 # (estate rules #52/#60). macOS and iOS builds are archived on the MacBook Pro
 # and delivered through TestFlight (estate rule #69). Upstream's own CI is in
 # .github/workflows and does not run here.
-stages: [build]
+stages: [maint, build]
 
 build:android:
   stage: build
@@ -18,5 +18,25 @@ build:android:
     paths: [dist/android/]
     expire_in: 30 days
   rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-grow\]/
+      when: never
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# One-off, runs only for a commit whose message carries [runner-grow]: after the
+# VM's volume was enlarged, grow the root partition and filesystem to fill it.
+runner:grow:
+  stage: maint
+  tags: [arch-linux-android]
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT /dev/vda
+    - df -h / | tail -1
+    - if sudo -n true 2>/dev/null; then echo "sudo ok"; else echo "no passwordless sudo"; exit 0; fi
+    - command -v growpart || echo "growpart missing"
+    - sudo -n growpart /dev/vda 3 || true
+    - sudo -n btrfs filesystem resize max /
+    - lsblk -o NAME,SIZE,TYPE /dev/vda; df -h / | tail -1
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /\[runner-grow\]/
